@@ -92,6 +92,61 @@ sampling over 48 h, τ stays near 3–5 h for true values of 6–96 h (ρ = 0.38
 the imprecision flag does not catch this bias. Compare τ across genes or conditions
 only where signal-to-noise is similar.
 
+### Persistence and rhythmicity together
+
+|λ| says how persistent a series is; it does not say whether it cycles. `scan_2d`
+puts every gene on both axes: |λ| and a cosinor F test for a rhythm of a set period,
+with Benjamini–Hochberg q-values across genes. The same function, with the same
+numbers, is in the R package (`par2circadian::scan_2d`).
+
+```python
+import pandas as pd
+times = list(range(0, 48, 2))                      # evenly spaced, in hours
+res = pd.DataFrame(par2.scan_2d(matrix, times, period=24, gene_names=genes))
+res["class_2d"].value_counts()
+```
+
+Each gene is labelled `persistent_rhythmic`, `rhythmic_only`, `persistent_only`,
+`neither` or `unclassified` (constant, fewer than 6 values, or a gap inside the series), using
+`lambda_cutoff=0.6` and `q_cutoff=0.05` by default. Every input row is returned, in
+input order, with `eigenvalue`, `root_type`, `timescale`, `unstable`,
+`residual_eigenvalue`, `residual_timescale`, `amplitude`, `acrophase` (time of peak),
+`p_value` and `q_value`.
+
+**Rhythm-removed persistence.** A strong rhythm raises `eigenvalue` on its own. On the
+GSE11923 mouse-liver series (20,773 genes, hourly), its rank correlation with cosinor
+R² is 0.58. `residual_eigenvalue` is |λ| of the AR(2) errors when the wave of `period`
+is fitted jointly with them (cosinor with AR(2) errors, iterated feasible GLS). It
+measures how long departures from the fitted rhythm last.
+
+- Adding any wave of that period to a series leaves it unchanged.
+- On the same data, its correlation with R² is 0.28, and −0.02 among the 2,000 most
+  rhythmic genes.
+- With 48 samples it reads low: about 0.47 for a true 0.6 and 0.78 for a true 0.9.
+  Compare genes within one design rather than against a fixed cut-off.
+- It needs at least 8 contiguous values.
+- `class_2d` still uses `eigenvalue`.
+
+The labels are threshold summaries, not findings. In `benchmarks/scan_2d_check.py`
+(2,000 series per row, 48 h of data):
+
+| Simulated truth | 24 pts, 2-hourly | 48 pts, hourly |
+|---|---|---|
+| White noise: called rhythmic / persistent | 0% / 13% | 0% / 2% |
+| AR(1) red noise, no rhythm: called rhythmic | 8% | 42% |
+| Random walk: called rhythmic | 10% | 43% |
+| Linear trend: called `persistent_only` | 95% | 100% |
+| Noisy 24 h cosine (amplitude = noise SD): called rhythmic | 82% | 99% |
+| ...of which `rhythmic_only` (low \|λ\|) | 68% | 57% |
+| Damped 24 h oscillator: called `persistent_rhythmic` | 83% | 91% |
+
+So: the rhythm test is exact on independent noise but, like JTK_CYCLE and
+Lomb–Scargle, is fooled by autocorrelated noise and drift; `persistent_only` is
+mostly trends and drift, not hidden oscillators (check `unstable` and `root_type`);
+`rhythmic_only` mostly means a rhythm buried in measurement noise; and `neither`
+means neither test passed, not that the gene is noise. Choose `lambda_cutoff` for
+your sampling design, or compare `timescale` instead.
+
 ### Command Line
 
 ```bash
@@ -238,7 +293,7 @@ this repository" button reads it, as do Zenodo, `cffconvert` and most reference
 managers. Please cite the software and the method preprint together:
 
 > Whiteside M (2026). *par2-circadian: AR(2) eigenvalue analysis for gene
-> expression time series*. Version 1.3.0. Zenodo.
+> expression time series*. Version 1.4.0. Zenodo.
 > doi:10.5281/zenodo.21963192
 >
 > Whiteside M (2026). "AR(2) eigenvalue modulus as a measure of temporal
