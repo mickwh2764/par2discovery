@@ -101,18 +101,24 @@ def _residual_persistence(y: np.ndarray, t: np.ndarray, period: float) -> float:
     n = y.size
     if n < 8:
         return math.nan
-    y = (y - y.mean()) / y.std()
+    y = y - y.mean()
     w = 2.0 * math.pi * t / period
     design = np.column_stack([np.ones(n), np.cos(w), np.sin(w)])
     singular = np.linalg.svd(design, compute_uv=False)
     if singular[-1] < 1e-8 * singular[0]:
         return math.nan
     beta = np.linalg.lstsq(design, y, rcond=None)[0]
+    # Scale by the departures from the rhythm, not the whole series, so the
+    # iteration (and its convergence) does not depend on rhythm amplitude.
+    scale = math.sqrt(float(np.mean((y - design @ beta) ** 2)))
+    if scale <= 1e-10 * float(np.max(np.abs(y))):
+        return math.nan
+    y, beta = y / scale, beta / scale
     phi = np.zeros(2)
     converged = False
     for _ in range(100):
         e = y - design @ beta
-        if float(e @ e) <= 1e-20 * float(y @ y):
+        if float(e @ e) <= 1e-20 * n:
             return math.nan
         new = _ar2_lstsq(e)
         if new is None:

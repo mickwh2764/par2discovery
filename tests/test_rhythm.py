@@ -218,6 +218,18 @@ def test_residual_persistence_is_unchanged_by_the_rhythm():
     assert raw_gain > 0.2
 
 
+def test_residual_persistence_availability_is_unchanged_by_the_rhythm():
+    rng = np.random.default_rng(13)
+    t = np.arange(12.0)
+    walks = np.cumsum(rng.normal(size=(200, 12)), axis=1)
+    plain = scan_2d(walks, t)
+    rhythmic = scan_2d(walks + 50 * np.cos(2 * np.pi * t / 24), t)
+    for a, b in zip(plain, rhythmic):
+        assert math.isnan(a["residual_eigenvalue"]) == math.isnan(b["residual_eigenvalue"])
+        if not math.isnan(a["residual_eigenvalue"]):
+            assert b["residual_eigenvalue"] == pytest.approx(a["residual_eigenvalue"], abs=1e-8)
+
+
 def test_residual_persistence_tracks_the_noise_persistence():
     rng = np.random.default_rng(12)
     t = np.arange(480.0)
