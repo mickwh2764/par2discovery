@@ -92,8 +92,9 @@ def _residual_persistence(y: np.ndarray, t: np.ndarray, period: float) -> float:
 
     Iterated Cochrane-Orcutt: fit the cosinor, fit AR(2) to its residuals,
     quasi-difference y and the design with those coefficients, refit, and
-    repeat until the coefficients settle. A nonstationary error fit is shrunk
-    to modulus 0.999 for the filtering step only; the reported modulus is the
+    repeat until the coefficients settle (NaN if they have not after 100
+    iterations). A nonstationary error fit has its roots shrunk to modulus
+    0.999 for the filtering step only; the reported modulus is the
     unshrunk AR(2) fit to the final residuals. Adding any wave of the tested
     period (or a constant) to y leaves the result unchanged.
     """
@@ -108,6 +109,7 @@ def _residual_persistence(y: np.ndarray, t: np.ndarray, period: float) -> float:
         return math.nan
     beta = np.linalg.lstsq(design, y, rcond=None)[0]
     phi = np.zeros(2)
+    converged = False
     for _ in range(100):
         e = y - design @ beta
         if float(e @ e) <= 1e-20 * float(y @ y):
@@ -116,14 +118,21 @@ def _residual_persistence(y: np.ndarray, t: np.ndarray, period: float) -> float:
         if new is None:
             return math.nan
         modulus = _modulus(float(new[0]), float(new[1]))
-        filt = new * (0.999 / modulus) if modulus >= 1.0 else new
+        if modulus >= 1.0:
+            shrink = 0.999 / modulus
+            filt = np.array([new[0] * shrink, new[1] * shrink * shrink])
+        else:
+            filt = new
         ys = y[2:] - filt[0] * y[1:-1] - filt[1] * y[:-2]
         xs = design[2:] - filt[0] * design[1:-1] - filt[1] * design[:-2]
         beta_new = np.linalg.lstsq(xs, ys, rcond=None)[0]
         done = np.max(np.abs(new - phi)) < 1e-10 and np.max(np.abs(beta_new - beta)) < 1e-10
         phi, beta = new, beta_new
         if done:
+            converged = True
             break
+    if not converged:
+        return math.nan
     e = y - design @ beta
     final = _ar2_lstsq(e)
     if final is None:
