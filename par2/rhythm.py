@@ -174,7 +174,10 @@ def scan_2d(
         contiguous = observed.size > 0 and observed[-1] - observed[0] + 1 == observed.size
         fit = None
         if observed.size >= 6 and contiguous and not math.isnan(rhythm["p_value"]):
-            fit = fit_ar2(row[observed], sampling_interval=dt)
+            try:
+                fit = fit_ar2(row[observed], sampling_interval=dt)
+            except Exception:
+                fit = None
         rows.append(
             {
                 "gene": gene,
