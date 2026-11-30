@@ -45,6 +45,8 @@ def cosinor_test(
         raise ValueError("expression and times must be 1-D and the same length")
     if not period > 0:
         raise ValueError("period must be positive")
+    if np.any(np.isinf(y)):
+        raise ValueError("expression must not contain infinite values")
     keep = ~np.isnan(y)
     y, t = y[keep], t[keep]
     n = int(y.size)
