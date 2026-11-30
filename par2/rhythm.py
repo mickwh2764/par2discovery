@@ -120,7 +120,12 @@ def scan_2d(
         persistent_only      |lambda| >= lambda_cutoff and q >= q_cutoff
         neither              |lambda| <  lambda_cutoff and q >= q_cutoff
         unclassified         either metric unavailable (constant series,
-                             fewer than 6 values)
+                             fewer than 6 values, a missing value inside
+                             the series, or a failed AR(2) fit)
+
+    Leading and trailing missing values are trimmed; a gap inside the series
+    leaves |lambda| unavailable, because the AR(2) lags assume consecutive
+    samples.
 
     The labels are threshold summaries, not findings. The axes are not
     independent: a strong rhythm alone raises |lambda|, and trends or random
@@ -165,10 +170,11 @@ def scan_2d(
     for i, gene in enumerate(gene_names):
         row = m[i]
         rhythm = cosinor_test(row, t, period=period)
-        values = row[~np.isnan(row)]
+        observed = np.flatnonzero(~np.isnan(row))
+        contiguous = observed.size > 0 and observed[-1] - observed[0] + 1 == observed.size
         fit = None
-        if values.size >= 6 and not math.isnan(rhythm["p_value"]):
-            fit = fit_ar2(values, sampling_interval=dt)
+        if observed.size >= 6 and contiguous and not math.isnan(rhythm["p_value"]):
+            fit = fit_ar2(row[observed], sampling_interval=dt)
         rows.append(
             {
                 "gene": gene,
