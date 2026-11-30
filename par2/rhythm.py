@@ -58,9 +58,10 @@ def cosinor_test(
     rss_null = float(np.sum((y - y.mean()) ** 2))
     w = 2.0 * math.pi * t / period
     design = np.column_stack([np.ones(n), np.cos(w), np.sin(w)])
-    coef, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
-    if rank < 3:
+    singular = np.linalg.svd(design, compute_uv=False)
+    if singular[-1] < 1e-8 * singular[0]:
         return out
+    coef = np.linalg.lstsq(design, y, rcond=None)[0]
     rss_full = float(np.sum((y - design @ coef) ** 2))
     b, c = float(coef[1]), float(coef[2])
     out["amplitude"] = math.hypot(b, c)
