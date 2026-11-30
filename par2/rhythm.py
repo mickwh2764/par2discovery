@@ -6,6 +6,7 @@ from typing import Dict, List, Optional, Sequence
 import numpy as np
 
 from .core import fit_ar2
+from .metrics import timescale as _timescale
 
 CLASS_LABELS = (
     "persistent_rhythmic",
@@ -70,6 +71,66 @@ def cosinor_test(
     return out
 
 
+def _modulus(phi1: float, phi2: float) -> float:
+    disc = phi1 * phi1 + 4.0 * phi2
+    if disc >= 0:
+        root = math.sqrt(disc)
+        return max(abs(phi1 + root), abs(phi1 - root)) / 2.0
+    return math.sqrt(-phi2)
+
+
+def _ar2_lstsq(e: np.ndarray):
+    design = np.column_stack([e[1:-1], e[:-2]])
+    singular = np.linalg.svd(design, compute_uv=False)
+    if singular[0] == 0 or singular[-1] <= 1e-8 * singular[0]:
+        return None
+    return np.linalg.lstsq(design, e[2:], rcond=None)[0]
+
+
+def _residual_persistence(y: np.ndarray, t: np.ndarray, period: float) -> float:
+    """|lambda| of the AR(2) errors in y = m + b cos + c sin + e (feasible GLS).
+
+    Iterated Cochrane-Orcutt: fit the cosinor, fit AR(2) to its residuals,
+    quasi-difference y and the design with those coefficients, refit, and
+    repeat until the coefficients settle. A nonstationary error fit is shrunk
+    to modulus 0.999 for the filtering step only; the reported modulus is the
+    unshrunk AR(2) fit to the final residuals. Adding any wave of the tested
+    period (or a constant) to y leaves the result unchanged.
+    """
+    n = y.size
+    if n < 8:
+        return math.nan
+    y = (y - y.mean()) / y.std()
+    w = 2.0 * math.pi * t / period
+    design = np.column_stack([np.ones(n), np.cos(w), np.sin(w)])
+    singular = np.linalg.svd(design, compute_uv=False)
+    if singular[-1] < 1e-8 * singular[0]:
+        return math.nan
+    beta = np.linalg.lstsq(design, y, rcond=None)[0]
+    phi = np.zeros(2)
+    for _ in range(100):
+        e = y - design @ beta
+        if float(e @ e) <= 1e-20 * float(y @ y):
+            return math.nan
+        new = _ar2_lstsq(e)
+        if new is None:
+            return math.nan
+        modulus = _modulus(float(new[0]), float(new[1]))
+        filt = new * (0.999 / modulus) if modulus >= 1.0 else new
+        ys = y[2:] - filt[0] * y[1:-1] - filt[1] * y[:-2]
+        xs = design[2:] - filt[0] * design[1:-1] - filt[1] * design[:-2]
+        beta_new = np.linalg.lstsq(xs, ys, rcond=None)[0]
+        done = np.max(np.abs(new - phi)) < 1e-10 and np.max(np.abs(beta_new - beta)) < 1e-10
+        phi, beta = new, beta_new
+        if done:
+            break
+    e = y - design @ beta
+    final = _ar2_lstsq(e)
+    if final is None:
+        return math.nan
+    return _modulus(float(final[0]), float(final[1]))
+
+
 def _bh_adjust(p: List[float]) -> List[float]:
     """Benjamini-Hochberg adjustment over the non-NaN entries (as R's p.adjust)."""
     p_arr = np.asarray(p, dtype=float)
@@ -132,7 +193,17 @@ def scan_2d(
     independent: a strong rhythm alone raises |lambda|, and trends or random
     walks are "persistent" without being oscillators (check `unstable` and
     `root_type`). "neither" means neither test passed, not that the gene is
-    noise. |lambda| is per sample, so `lambda_cutoff` should be chosen for the
+    noise.
+
+    `residual_eigenvalue` separates the two: it is |lambda| of the AR(2)
+    errors once a wave of `period` is fitted jointly with them (cosinor with
+    AR(2) errors, feasible GLS), i.e. how long departures from the fitted
+    rhythm persist. It is unchanged by adding any wave of that period to a
+    series, so rhythm strength alone cannot raise it. It needs at least 8
+    contiguous values and is NaN when the wave fits exactly. In short series
+    it is biased low (about 0.47 for a true 0.6 with 48 samples), so compare
+    genes within a design rather than against a fixed threshold. `class_2d`
+    still uses `eigenvalue`. |lambda| is per sample, so `lambda_cutoff` should be chosen for the
     sampling design; `timescale` (decay time constant in the units of `times`)
     is reported so results can be compared across designs.
 
@@ -151,8 +222,9 @@ def scan_2d(
     Returns
     -------
     List of dicts, one per input row and in input order, with keys gene, n,
-    eigenvalue, root_type, timescale, unstable, amplitude, acrophase, p_value,
-    q_value and class_2d. Use pandas.DataFrame(...) for a table.
+    eigenvalue, root_type, timescale, unstable, residual_eigenvalue,
+    residual_timescale, amplitude, acrophase, p_value, q_value and class_2d.
+    Use pandas.DataFrame(...) for a table.
     """
     m = np.asarray(expression_matrix, dtype=float)
     if m.ndim != 2:
@@ -181,6 +253,9 @@ def scan_2d(
                 fit = fit_ar2(values, sampling_interval=dt)
             except Exception:
                 fit = None
+        residual = math.nan
+        if contiguous and varying:
+            residual = _residual_persistence(values, t[observed], period)
         rows.append(
             {
                 "gene": gene,
@@ -189,6 +264,10 @@ def scan_2d(
                 "root_type": fit["root_type"] if fit else None,
                 "timescale": _number(fit.get("timescale")) if fit else math.nan,
                 "unstable": bool(fit["eigenvalue"] >= 1.0) if fit else None,
+                "residual_eigenvalue": residual,
+                "residual_timescale": (
+                    math.nan if math.isnan(residual) else _timescale(residual, dt)
+                ),
                 "amplitude": rhythm["amplitude"],
                 "acrophase": rhythm["acrophase"],
                 "p_value": rhythm["p_value"],

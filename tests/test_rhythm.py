@@ -195,3 +195,51 @@ def test_axes_are_computed_independently():
     half = scan_2d(np.random.default_rng(5).normal(size=(2, t.size)), t)
     assert all(math.isnan(r["p_value"]) and not math.isnan(r["eigenvalue"]) for r in half)
     assert all(r["class_2d"] == "unclassified" for r in half)
+
+
+def _ar_noise(n, phi, rng, burn=200):
+    e = np.zeros(n + burn)
+    z = rng.normal(size=n + burn)
+    for i in range(1, n + burn):
+        e[i] = phi * e[i - 1] + z[i]
+    return e[burn:]
+
+
+def test_residual_persistence_is_unchanged_by_the_rhythm():
+    rng = np.random.default_rng(11)
+    t = np.arange(48.0)
+    noise = np.array([_ar_noise(48, 0.5, rng) for _ in range(20)])
+    wave = 5 * np.cos(2 * np.pi * (t - 3) / 24)
+    plain = scan_2d(noise, t)
+    rhythmic = scan_2d(noise + wave + 100, t)
+    for a, b in zip(plain, rhythmic):
+        assert b["residual_eigenvalue"] == pytest.approx(a["residual_eigenvalue"], abs=1e-8)
+    raw_gain = np.median([b["eigenvalue"] - a["eigenvalue"] for a, b in zip(plain, rhythmic)])
+    assert raw_gain > 0.2
+
+
+def test_residual_persistence_tracks_the_noise_persistence():
+    rng = np.random.default_rng(12)
+    t = np.arange(480.0)
+    wave = 3 * np.cos(2 * np.pi * t / 24)
+    for phi in (0.3, 0.8):
+        rows = scan_2d(np.array([wave + _ar_noise(480, phi, rng) for _ in range(10)]), t)
+        assert np.median([r["residual_eigenvalue"] for r in rows]) == pytest.approx(phi, abs=0.08)
+
+
+def test_residual_persistence_timescale_uses_time_units():
+    rng = np.random.default_rng(13)
+    t = np.arange(0, 96.0, 2.0)
+    r = scan_2d(np.array([_ar_noise(48, 0.6, rng)]), t)[0]
+    assert r["residual_timescale"] == pytest.approx(-2.0 / math.log(r["residual_eigenvalue"]))
+
+
+def test_residual_persistence_unavailable_cases():
+    t = np.arange(24.0)
+    gap = np.cos(2 * np.pi * t / 24) + np.random.default_rng(14).normal(0, 0.3, 24)
+    gap[10] = np.nan
+    short = np.full(24, np.nan)
+    short[:7] = np.random.default_rng(15).normal(size=7)
+    rows = scan_2d(np.array([gap, short, np.full(24, 2.0), 3 + np.cos(2 * np.pi * t / 24)]), t)
+    assert all(math.isnan(r["residual_eigenvalue"]) for r in rows)
+    assert all(math.isnan(r["residual_timescale"]) for r in rows)

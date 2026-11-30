@@ -109,8 +109,23 @@ res["class_2d"].value_counts()
 Each gene is labelled `persistent_rhythmic`, `rhythmic_only`, `persistent_only`,
 `neither` or `unclassified` (constant, fewer than 6 values, or a gap inside the series), using
 `lambda_cutoff=0.6` and `q_cutoff=0.05` by default. Every input row is returned, in
-input order, with `eigenvalue`, `root_type`, `timescale`, `unstable`, `amplitude`,
-`acrophase` (time of peak), `p_value` and `q_value`.
+input order, with `eigenvalue`, `root_type`, `timescale`, `unstable`,
+`residual_eigenvalue`, `residual_timescale`, `amplitude`, `acrophase` (time of peak),
+`p_value` and `q_value`.
+
+**Rhythm-removed persistence.** A strong rhythm raises `eigenvalue` on its own. On the
+GSE11923 mouse-liver series (20,773 genes, hourly), its rank correlation with cosinor
+R² is 0.58. `residual_eigenvalue` is |λ| of the AR(2) errors when the wave of `period`
+is fitted jointly with them (cosinor with AR(2) errors, iterated feasible GLS). It
+measures how long departures from the fitted rhythm last.
+
+- Adding any wave of that period to a series leaves it unchanged.
+- On the same data, its correlation with R² is 0.28, and −0.02 among the 2,000 most
+  rhythmic genes.
+- With 48 samples it reads low: about 0.47 for a true 0.6 and 0.78 for a true 0.9.
+  Compare genes within one design rather than against a fixed cut-off.
+- It needs at least 8 contiguous values.
+- `class_2d` still uses `eigenvalue`.
 
 The labels are threshold summaries, not findings. In `benchmarks/scan_2d_check.py`
 (2,000 series per row, 48 h of data):
