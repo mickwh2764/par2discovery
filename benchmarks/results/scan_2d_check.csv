@@ -1,0 +1,15 @@
+design,scenario,raw_p_below_0.05,persistent_rhythmic,rhythmic_only,persistent_only,neither,unclassified
+"24 pts, 2-hourly",white noise,5.0,0.0,0.0,13.3,86.7,0.0
+"24 pts, 2-hourly","AR(1) noise, 0.7 per hour",25.2,1.9,5.9,24.7,67.5,0.0
+"24 pts, 2-hourly",random walk,26.1,5.5,4.2,72.5,17.9,0.0
+"24 pts, 2-hourly",linear trend + noise,7.9,0.0,0.0,94.8,5.2,0.0
+"24 pts, 2-hourly","24 h cosine, amplitude 0.5",28.1,0.5,1.2,10.6,87.8,0.0
+"24 pts, 2-hourly","24 h cosine, amplitude 1",85.0,14.8,67.5,2.3,15.3,0.0
+"24 pts, 2-hourly",damped 24 h oscillator,83.9,82.5,0.1,17.1,0.2,0.0
+"48 pts, hourly",white noise,4.5,0.0,0.0,2.3,97.7,0.0
+"48 pts, hourly","AR(1) noise, 0.7 per hour",51.0,24.9,17.0,25.6,32.5,0.0
+"48 pts, hourly",random walk,51.8,41.4,1.8,54.9,1.9,0.0
+"48 pts, hourly",linear trend + noise,40.0,0.0,0.0,99.8,0.2,0.0
+"48 pts, hourly","24 h cosine, amplitude 0.5",55.1,5.0,34.8,1.4,58.8,0.0
+"48 pts, hourly","24 h cosine, amplitude 1",99.2,42.0,57.1,0.1,0.8,0.0
+"48 pts, hourly",damped 24 h oscillator,91.0,90.8,0.0,9.2,0.0,0.0

@@ -10,7 +10,7 @@ abstract: >-
   Fits second-order autoregressive models to gene expression time series and
   extracts the eigenvalue modulus of the characteristic polynomial as a scalar
   per-gene measure of temporal persistence.
-version: 1.3.0
+version: 1.4.0
 license: Apache-2.0
 doi: 10.5281/zenodo.21963192
 identifiers:
