@@ -142,3 +142,43 @@ def test_bad_times_are_rejected(times, message):
 def test_duplicate_gene_names_are_rejected():
     with pytest.raises(ValueError, match="unique"):
         scan_2d(_matrix()[:2], T24, gene_names=["a", "a"])
+
+
+def test_infinite_values_are_rejected():
+    y = np.cos(2 * np.pi * T24 / 24)
+    y[3] = np.inf
+    with pytest.raises(ValueError, match="infinite"):
+        cosinor_test(y, T24)
+
+
+@pytest.mark.parametrize("transform", [lambda y: y * 1e-9, lambda y: 1e6 + y])
+def test_constant_check_does_not_depend_on_units(transform):
+    rng = np.random.default_rng(2)
+    y = np.cos(2 * np.pi * T24 / 24) + rng.normal(0, 0.5, T24.size)
+    assert cosinor_test(transform(y), T24)["p_value"] == pytest.approx(cosinor_test(y, T24)["p_value"], rel=1e-6)
+
+
+def test_half_period_sampling_is_untestable():
+    t = np.arange(0, 96, 12.0)
+    y = np.cos(2 * np.pi * t / 24) + np.random.default_rng(4).normal(0, 0.1, t.size)
+    assert math.isnan(cosinor_test(y, t)["p_value"])
+
+
+def test_interior_gap_leaves_persistence_unavailable():
+    m = _matrix()[:2].copy()
+    m[0, 10] = np.nan
+    m[1, [0, 23]] = np.nan
+    res = scan_2d(m, T24)
+    assert res[0]["class_2d"] == "unclassified" and math.isnan(res[0]["eigenvalue"])
+    assert res[1]["class_2d"] != "unclassified" and res[1]["n"] == 22
+
+
+def test_a_failed_fit_does_not_abort_the_scan(monkeypatch):
+    import par2.rhythm as rhythm
+
+    def failing(*args, **kwargs):
+        raise np.linalg.LinAlgError("singular")
+
+    monkeypatch.setattr(rhythm, "fit_ar2", failing)
+    res = rhythm.scan_2d(_matrix(), T24)
+    assert len(res) == 12 and all(r["class_2d"] == "unclassified" for r in res)

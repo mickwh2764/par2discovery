@@ -107,7 +107,7 @@ res["class_2d"].value_counts()
 ```
 
 Each gene is labelled `persistent_rhythmic`, `rhythmic_only`, `persistent_only`,
-`neither` or `unclassified` (constant, or fewer than 6 values), using
+`neither` or `unclassified` (constant, fewer than 6 values, or a gap inside the series), using
 `lambda_cutoff=0.6` and `q_cutoff=0.05` by default. Every input row is returned, in
 input order, with `eigenvalue`, `root_type`, `timescale`, `unstable`, `amplitude`,
 `acrophase` (time of peak), `p_value` and `q_value`.
