@@ -53,9 +53,9 @@ def cosinor_test(
     out = {"n": n, "amplitude": math.nan, "acrophase": math.nan, "p_value": math.nan}
     if n < 4:
         return out
-    rss_null = float(np.sum((y - y.mean()) ** 2))
-    if rss_null <= 1e-12 * max(1.0, float(np.sum(y ** 2))):
+    if np.ptp(y) <= 1e-12 * np.max(np.abs(y)):
         return out
+    rss_null = float(np.sum((y - y.mean()) ** 2))
     w = 2.0 * math.pi * t / period
     design = np.column_stack([np.ones(n), np.cos(w), np.sin(w)])
     coef, _, rank, _ = np.linalg.lstsq(design, y, rcond=None)
