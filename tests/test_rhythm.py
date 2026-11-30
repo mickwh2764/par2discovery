@@ -83,14 +83,14 @@ def test_scan_returns_every_gene_in_input_order():
     assert all(r["class_2d"] == "persistent_rhythmic" for r in res[:5])
     assert res[10]["class_2d"] == "unclassified"  # constant
     assert res[11]["class_2d"] == "unclassified"  # 4 values
-    assert math.isnan(res[11]["q_value"])
+    assert not math.isnan(res[11]["q_value"]) and math.isnan(res[11]["eigenvalue"])
 
 
 def test_q_values_use_only_testable_genes():
     res = scan_2d(_matrix(), T24)
     p = [r["p_value"] for r in res if not math.isnan(r["p_value"])]
-    assert len(p) == 10
-    assert [r["q_value"] for r in res[:10]] == pytest.approx(_bh_adjust(p))
+    assert len(p) == 11
+    assert [r["q_value"] for r in res if not math.isnan(r["p_value"])] == pytest.approx(_bh_adjust(p))
 
 
 def test_scan_does_not_depend_on_row_order():
@@ -190,7 +190,7 @@ def test_axes_are_computed_independently():
     res = scan_2d(m, T24)
     assert not math.isnan(res[0]["p_value"]) and math.isnan(res[0]["eigenvalue"])
     p = [r["p_value"] for r in res]
-    assert [r["q_value"] for r in res] == pytest.approx(list(_bh_adjust(p)))
+    assert [r["q_value"] for r in res] == pytest.approx(list(_bh_adjust(p)), nan_ok=True)
     t = np.arange(0, 96, 12.0)
     half = scan_2d(np.random.default_rng(5).normal(size=(2, t.size)), t)
     assert all(math.isnan(r["p_value"]) and not math.isnan(r["eigenvalue"]) for r in half)
