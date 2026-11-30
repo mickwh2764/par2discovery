@@ -112,8 +112,9 @@ def scan_2d(
     """Place every gene on two axes: AR(2) persistence and rhythmicity.
 
     Each gene gets its |lambda| (as fit_ar2) and a cosinor test for a rhythm of
-    `period` (see cosinor_test), with Benjamini-Hochberg q-values over all genes
-    that could be tested. Genes are then labelled:
+    `period` (see cosinor_test), with Benjamini-Hochberg q-values over every gene
+    with a rhythm p-value. The two axes are computed independently, so a gene
+    can have one without the other. Genes are then labelled:
 
         persistent_rhythmic  |lambda| >= lambda_cutoff and q < q_cutoff
         rhythmic_only        |lambda| <  lambda_cutoff and q < q_cutoff
@@ -173,9 +174,11 @@ def scan_2d(
         observed = np.flatnonzero(~np.isnan(row))
         contiguous = observed.size > 0 and observed[-1] - observed[0] + 1 == observed.size
         fit = None
-        if observed.size >= 6 and contiguous and not math.isnan(rhythm["p_value"]):
+        values = row[observed]
+        varying = observed.size > 0 and np.ptp(values) > 1e-12 * np.max(np.abs(values))
+        if observed.size >= 6 and contiguous and varying:
             try:
-                fit = fit_ar2(row[observed], sampling_interval=dt)
+                fit = fit_ar2(values, sampling_interval=dt)
             except Exception:
                 fit = None
         rows.append(
@@ -188,7 +191,7 @@ def scan_2d(
                 "unstable": bool(fit["eigenvalue"] >= 1.0) if fit else None,
                 "amplitude": rhythm["amplitude"],
                 "acrophase": rhythm["acrophase"],
-                "p_value": rhythm["p_value"] if fit else math.nan,
+                "p_value": rhythm["p_value"],
             }
         )
 

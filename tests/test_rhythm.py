@@ -182,3 +182,16 @@ def test_a_failed_fit_does_not_abort_the_scan(monkeypatch):
     monkeypatch.setattr(rhythm, "fit_ar2", failing)
     res = rhythm.scan_2d(_matrix(), T24)
     assert len(res) == 12 and all(r["class_2d"] == "unclassified" for r in res)
+
+
+def test_axes_are_computed_independently():
+    m = _matrix().copy()
+    m[0, 10] = np.nan
+    res = scan_2d(m, T24)
+    assert not math.isnan(res[0]["p_value"]) and math.isnan(res[0]["eigenvalue"])
+    p = [r["p_value"] for r in res]
+    assert [r["q_value"] for r in res] == pytest.approx(list(_bh_adjust(p)))
+    t = np.arange(0, 96, 12.0)
+    half = scan_2d(np.random.default_rng(5).normal(size=(2, t.size)), t)
+    assert all(math.isnan(r["p_value"]) and not math.isnan(r["eigenvalue"]) for r in half)
+    assert all(r["class_2d"] == "unclassified" for r in half)
