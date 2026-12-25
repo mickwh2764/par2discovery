@@ -1,0 +1,163 @@
+{
+  "repo_notes": [
+    {
+      "content": "Document the indexed Python repository first. Identify Michael Whiteside’s wider PAR2Discovery programme separately and link its research pages from the Overview. Attribute standard mathematical methods appropriately. Cite source paths and published records. Keep version-specific behaviour, empirical findings and proposed interpretations distinct throughout."
+    },
+    {
+      "content": "Use spectral radius as a fitted per-sample persistence descriptor. Modulus alone cannot identify rhythmicity, a 24-hour period, predictive accuracy, biological memory or causality. Real modes can alternate and complex modes can grow. Discuss sampling interval, noise, detrending and series length."
+    },
+    {
+      "content": "Clock > Target > Background is a dataset-specific hypothesis. Predefined gene lists assign groups before medians are compared. Background is a residual category and can contain rhythmic genes. The gearbox gap is clock median minus target median. The health_grade field encodes heuristic thresholds with no established clinical or network-health interpretation. Avoid universal claims and show empty-group caveats wherever interpreting grades."
+    }
+  ],
+  "pages": [
+    {
+      "title": "Overview",
+      "purpose": "Introduce Michael Whiteside’s par2-circadian Python package. Explain why two rhythmic signals can differ in persistence. Map the repository and link prominently to the wider PAR2Discovery Research Programme, its software and papers, and to known limitations."
+    },
+    {
+      "title": "Getting Started",
+      "purpose": "Installation routes verified in the repo, minimal Python and CLI examples, input shape and sampling assumptions.",
+      "parent": "Overview"
+    },
+    {
+      "title": "Scientific Background and Method",
+      "purpose": "Show the mean-centred constant-coefficient AR(2) model, characteristic roots, stability, persistence versus rhythmicity and the dataset-specific group hypothesis. Explain the scope of paper/paper.md and check publication status before citing it.",
+      "parent": "Overview"
+    },
+    {
+      "title": "The par2 Package",
+      "purpose": "Public API in par2/__init__.py, inputs, fitting, metrics and group summaries."
+    },
+    {
+      "title": "Core AR(2) Fitting Engine (par2.core)",
+      "purpose": "Trace fit_ar2 and batch fitting, coefficient estimation, fallback paths, discriminant, roots, output fields and failure cases. Distinguish computed labels from mathematical guarantees.",
+      "parent": "The par2 Package",
+      "page_notes": [
+        {
+          "content": "For x_t = phi1 x_(t-1) + phi2 x_(t-2) + error, solve r² − phi1 r − phi2 = 0. The transition spectral radius is max(|r1|,|r2|), equal to sqrt(−phi2) for complex conjugates. Negative real roots can alternate. Roots −0.8 and 0.3 give a decaying alternating mode. Complex modes decay below unit modulus, persist at unity in the deterministic recurrence and grow above unity. Repeated roots may introduce a time factor. Explain the reciprocal convention for lag-polynomial roots."
+        }
+      ]
+    },
+    {
+      "title": "Residual Bootstrap Confidence Intervals",
+      "purpose": "Trace residual resampling, seed handling and interval construction. Discuss calibration and short-series coverage.",
+      "parent": "The par2 Package"
+    },
+    {
+      "title": "Derived Metrics (par2.metrics)",
+      "purpose": "Derive decay half-life and complex-root eigenperiod with their domains, units and sampling interval. Distinguish fitted decay from molecular turnover.",
+      "parent": "The par2 Package"
+    },
+    {
+      "title": "Hierarchy Discovery (par2.hierarchy)",
+      "purpose": "Document predefined gene lists, symbol matching, group counts, medians, hierarchy_preserved, gearbox_gap and grade thresholds. Include missing-group behaviour and limitations.",
+      "parent": "The par2 Package",
+      "page_notes": [
+        {
+          "content": "Read both functions in par2/hierarchy.py. Where discover_hierarchy substitutes zero for an empty group, show the failure case of clock median 0.82 with no targets yielding an apparent gap 0.82 and A. The separate gearbox_gap helper returns zero for missing inputs in this implementation. Check n_clock and n_target before interpreting a gap and all three counts before interpreting the ordering. Report missing comparisons as not estimable in scientific discussion. Document the actual version’s return values without claiming a fix."
+        }
+      ]
+    },
+    {
+      "title": "Data I/O (par2.io)",
+      "purpose": "Expression matrix parsing, gene identifiers, metadata columns, exported fields and missing data.",
+      "parent": "The par2 Package"
+    },
+    {
+      "title": "Command-Line Interface (par2.cli)",
+      "purpose": "Document supported command flags, defaults and execution flow with a runnable example.",
+      "parent": "The par2 Package"
+    },
+    {
+      "title": "Benchmarks and Validation",
+      "purpose": "Explain what the simulation suite measures. Separate estimation, detection, uncertainty, prediction and biological evidence."
+    },
+    {
+      "title": "Simulation and Scenarios",
+      "purpose": "Describe simulated AR(2), cosinor, damped, ultradian, white and red noise scenarios, sampling and assumptions.",
+      "parent": "Benchmarks and Validation"
+    },
+    {
+      "title": "Benchmark Pipeline and Comparators",
+      "purpose": "Trace R and Python scripts, JTK_CYCLE, ARSER, Lomb–Scargle, RAIN, matched false-positive rates and the two distinct PAR2 statistics.",
+      "parent": "Benchmarks and Validation"
+    },
+    {
+      "title": "Results, Figures and Known Limitations",
+      "purpose": "Cite exact archived CSV rows. Cover low-persistence upward bias, red-noise false positives, confidence interval undercoverage and comparator wins as well as favourable results.",
+      "parent": "Benchmarks and Validation",
+      "page_notes": [
+        {
+          "content": "Report PAR2_support separately from PAR2_lambda. In benchmarks/results/calibrated_power.csv for n=12 and ar2_0.750 the archived rates are 0.820 and 0.365 respectively. Verify against the indexed revision. AUC and scenario-specific power answer different questions. Preserve adverse results and identify unrun checks."
+        }
+      ]
+    },
+    {
+      "title": "Examples and Vignettes",
+      "purpose": "Map runnable examples and domain vignettes. Label generated, illustrative and empirical data."
+    },
+    {
+      "title": "Quickstart and Example Data",
+      "purpose": "Trace examples/quickstart.py and synthetic data generation. Explain which assumptions produce the example ordering.",
+      "parent": "Examples and Vignettes"
+    },
+    {
+      "title": "Domain Vignettes",
+      "purpose": "Describe available examples in mouse liver, proteomics, glucose, Arabidopsis, yeast and organoids where supported by files. Explain limits of cross-domain transfer.",
+      "parent": "Examples and Vignettes"
+    },
+    {
+      "title": "Project Infrastructure",
+      "purpose": "Packaging, testing, contribution and release workflows."
+    },
+    {
+      "title": "Packaging and Distribution",
+      "purpose": "Check pyproject.toml, conda and PyPI workflows, dependencies and version parity.",
+      "parent": "Project Infrastructure"
+    },
+    {
+      "title": "Testing Strategy",
+      "purpose": "Show known-answer tests, numerical edge cases and CI scope. Distinguish software checks from empirical validation.",
+      "parent": "Project Infrastructure"
+    },
+    {
+      "title": "Contributing, Licensing and Citation",
+      "purpose": "Use CONTRIBUTING, LICENSE, NOTICE and CITATION.cff for this package. Explain software citation, JOSS draft workflow and any stated patent boundaries. Check other projects separately.",
+      "parent": "Project Infrastructure"
+    },
+    {
+      "title": "Glossary",
+      "purpose": "Define persistence, spectral radius, stability, phase gating, eigenperiod, half-life, gene groups, gearbox gap, health_grade, residual bootstrap, matched FPR and comparator terminology."
+    },
+    {
+      "title": "PAR2Discovery Research Programme",
+      "purpose": "Explain the wider question of how temporal organisation changes across tissues, species and perturbations. Connect per-gene persistence to studies of clock–target coupling, intestinal tissue renewal, cancer-relevant genes and mathematical analogies. Separate hypotheses, observations and experimental predictions.",
+      "page_notes": [
+        {
+          "content": "Use the research links on the companion page. Describe comparisons of clock and target persistence across tissues, genetic perturbations and intestinal organoids. Present the Fibonacci work as a proposed time-domain analogue to spatial organisation. Mathematical resemblance alone cannot establish a tissue mechanism. Distinguish case studies from general validity."
+        }
+      ]
+    },
+    {
+      "title": "Phase-Gated PAR(2) and Cycle Dynamics",
+      "purpose": "Contrast a single fixed AR(2) fit with phase-dependent dynamics. Explain why a complete cycle is a distinct mathematical object and how descriptive fit differs from forecasting.",
+      "parent": "PAR2Discovery Research Programme",
+      "page_notes": [
+        {
+          "content": "The Python package’s ordinary per-gene fit uses fixed coefficients. In related phase-gated research, dependence may vary with phase. For a periodic linear example with state transitions A1 through AT, the cycle map is AT … A1. Its eigenvalues describe the cycle, and rho(AT … A1)^(1/T) gives an equivalent per-step asymptotic factor. Individual phase radii cannot generally be multiplied to obtain it. Distinguish this illustration from implemented functions and mechanistic eigenvalues. The phase-gating preprint https://doi.org/10.21203/rs.3.rs-9214347/v1 reports improved in-sample fit without reliable out-of-sample improvement."
+        }
+      ]
+    },
+    {
+      "title": "Research Software, Papers and Reproducibility",
+      "purpose": "Provide linked routes to Python, R, Discovery Engine, publication-specific code, journal article and preprint. Explain what each contains and how to cite versions.",
+      "parent": "PAR2Discovery Research Programme",
+      "page_notes": [
+        {
+          "content": "Link the Python archive https://doi.org/10.5281/zenodo.21963192, R port https://github.com/mickwh2764/par2circadian-R, web platform and analysis source https://github.com/mickwh2764/par2-engine and paper-specific materials https://github.com/mickwh2764/par2-reproducibility/tree/main/paper-g. Cite Michael Whiteside, A Time-Domain Analogue to Fibonacci Structure via Phase-Gated AR(2) Dynamics, The Fibonacci Quarterly, https://doi.org/10.1080/00150517.2026.2716122. Distinguish the phase-gating preprint https://doi.org/10.21203/rs.3.rs-9214347/v1 and persistence preprint https://doi.org/10.21203/rs.3.rs-9283100/v1. Separate archived analyses from independent replication. Link only public material."
+        }
+      ]
+    }
+  ]
+}
