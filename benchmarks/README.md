@@ -101,3 +101,19 @@ The AR(2) fit has no measurement-error term, so τ describes the measured series
 is a lower bound on the underlying decay time. Ordering survives in long, dense
 recordings; in short, sparse designs τ barely tracks the truth, and the bootstrap
 imprecision flag (which measures spread, not bias) rarely fires.
+
+## What `scan_2d` classes contain
+
+`scan_2d_check.py` scans 2,000 simulated series per scenario (q-values over those
+2,000) with the default cutoffs (`lambda_cutoff=0.6`, `q_cutoff=0.05`, period 24 h)
+and writes `results/scan_2d_check.csv`: the share of series in each class, and
+the share with raw cosinor p < 0.05. Noise is unit-variance Gaussian; both designs
+cover 48 h.
+
+- The cosinor test is exact on white noise (raw p < 0.05 in 5.0% and 4.5%).
+- Autocorrelated noise and random walks pass it far more often (25–52% raw;
+  8–43% called rhythmic after BH), as for any test that assumes independent noise.
+- `persistent_only` holds 95–100% of linear trends and 55–73% of random walks.
+- A noisy 24 h cosine (amplitude equal to the noise SD) is mostly
+  `rhythmic_only`: the noise keeps its |λ| low.
+- A damped, noise-driven 24 h oscillator is `persistent_rhythmic` in 83–91%.
